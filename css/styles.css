@@ -259,11 +259,13 @@ ul {
   flex-direction: column;
   gap: 1.5rem;
   transform: translateX(100%);
-  transition: transform var(--transition);
+  transition: transform var(--transition), visibility var(--transition);
+  visibility: hidden;
 }
 
 .mobile-nav.open {
   transform: translateX(0);
+  visibility: visible;
 }
 
 .mobile-nav a {
@@ -1013,6 +1015,7 @@ ul {
   position: relative;
   max-width: 800px;
   margin-inline: auto;
+  overflow: hidden;
 }
 
 .testimonial-track {
@@ -1334,6 +1337,31 @@ ul {
 }
 
 /* ---------- Responsive ---------- */
+.projects-grid-featured {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+}
+
+.why-us-point-5 {
+  grid-column: span 2;
+  margin: 0 auto;
+  max-width: 500px;
+  width: 100%;
+}
+
+.contact-logo-box {
+  margin-top: 3.5rem;
+  background: #ffffff;
+  padding: 1.25rem 2rem;
+  border-radius: 12px;
+  border: 1px solid rgba(123, 45, 38, 0.15);
+  display: inline-block;
+  box-shadow: 0 10px 30px rgba(123, 45, 38, 0.05);
+  max-width: 280px;
+  width: 100%;
+}
+
 @media (max-width: 1024px) {
   .hero-glassy-container {
     gap: 2rem;
@@ -1353,6 +1381,18 @@ ul {
     grid-column: 1 / -1;
     grid-row: auto;
     order: -1;
+  }
+
+  .why-us-point-5 {
+    grid-column: span 1 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+
+  .contact-logo-box {
+    margin-top: 2rem;
+    margin-inline: auto;
+    display: block;
   }
 
   .hero {
@@ -1377,10 +1417,6 @@ ul {
     border-radius: 0;
   }
 
-  .hero-badge {
-    left: 5%;
-  }
-
   .about-grid,
   .contact-grid {
     grid-template-columns: 1fr;
@@ -1398,6 +1434,31 @@ ul {
 }
 
 @media (max-width: 768px) {
+  section {
+    padding: 4rem 0 !important;
+  }
+
+  .logo-name {
+    font-size: 1.05rem !important;
+  }
+
+  .logo-tagline {
+    font-size: 0.55rem !important;
+  }
+
+  .logo-img {
+    height: 32px !important;
+  }
+
+  .header-actions {
+    margin-left: auto !important;
+    gap: 0.5rem !important;
+  }
+
+  .header-actions .btn-primary {
+    display: none !important; /* Hide Enquiry button in header on mobile to fit text logo and hamburger */
+  }
+
   .nav-desktop,
   .header-actions .btn-outline {
     display: none;
@@ -1421,7 +1482,8 @@ ul {
   }
 
   .features-grid,
-  .projects-grid {
+  .projects-grid,
+  .projects-grid-featured {
     grid-template-columns: 1fr;
   }
 
@@ -1441,6 +1503,34 @@ ul {
   .glass-card-main {
     padding: 2rem 1.5rem;
   }
+
+  .about-text {
+    text-align: center;
+  }
+
+  .about-text .btn {
+    margin-inline: auto;
+  }
+
+  .hero-family-img {
+    height: 260px !important;
+  }
+
+  .about-image-accent {
+    right: 0 !important;
+    bottom: -10px !important;
+  }
+
+  .hero-floating-stat {
+    position: relative !important;
+    left: auto !important;
+    bottom: auto !important;
+    margin: 1.5rem auto 0 !important;
+    display: inline-block !important;
+    text-align: center !important;
+    width: calc(100% - 2rem) !important;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.15) !important;
+  }
 }
 
 @media (max-width: 480px) {
@@ -1452,4 +1542,21 @@ ul {
     width: 100% !important;
     padding: 0.85rem 1rem;
   }
+
+  .hero-glassy-actions {
+    flex-direction: column;
+    width: 100%;
+    gap: 0.75rem;
+  }
+
+  .hero-glassy-actions .btn {
+    width: 100% !important;
+    text-align: center;
+    justify-content: center;
+  }
+
+  .hero-family-img {
+    height: 200px !important;
+  }
+
 }
