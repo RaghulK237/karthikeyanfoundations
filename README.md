@@ -1,39 +1,150 @@
-# Heritage Homes Website
+# Karthikeyan Foundations
 
-A premium residential real estate website inspired by [Pushkar Properties](https://pushkarproperties.in/), styled with **peach**, **maroon**, and **white**.
+A modern, responsive website developed for **Karthikeyan Foundations**, a trusted residential real estate developer in Chennai. The website showcases the company's legacy, ongoing and completed projects, core values, and contact information through a clean and user-friendly interface.
 
-## Quick Start
+## 📖 About
 
-Open `index.html` in your browser, or run a local server:
+Founded in **1992**, Karthikeyan Foundations has been delivering quality residential developments across Chennai. This website is designed to strengthen the company's online presence by providing visitors with an intuitive platform to explore projects, learn about the company, and connect with the team.
 
-```bash
-npx serve .
+## ✨ Features
+
+- Modern and responsive UI
+- Mobile-first design
+- Smooth scrolling and animations
+- About Us section
+- Featured residential projects
+- Why Choose Us section
+- Contact form
+- Location and contact details
+- Fast loading performance
+- SEO-friendly structure
+
+## 🛠️ Tech Stack
+
+- React.js
+- Vite
+- TypeScript
+- Tailwind CSS
+- HTML5
+- CSS3
+- JavaScript (ES6+)
+
+## 📂 Project Structure
+
+```
+src/
+│
+├── components/
+├── pages/
+├── assets/
+├── hooks/
+├── lib/
+├── styles/
+└── App.tsx
+
+public/
 ```
 
-## Customize Your Site
+## 🚀 Getting Started
 
-Edit **`js/config.js`** to update your company details in one place:
+### Prerequisites
 
-- Company name & tagline
-- Phone, email, address
-- Hero headline & city
-- Years of experience & project count
+- Node.js (v18 or later)
+- npm
 
-Replace placeholder project names, locations, and images in `index.html` with your actual listings.
+### Installation
 
-## Color Palette
+Clone the repository
 
-| Color | Hex | Usage |
-|-------|-----|-------|
-| Maroon | `#7b2d26` | Primary buttons, headings, accents |
-| Maroon Dark | `#5c1f1a` | Footer, deep backgrounds |
-| Peach | `#ffd4bc` | Hero gradient, CTA section |
-| Peach Light | `#fff0e6` | Section backgrounds |
-| White | `#ffffff` | Base background, cards |
+```bash
+git clone https://github.com/yourusername/karthikeyan-foundations.git
+```
 
-## Structure
+Navigate to the project
 
-- `index.html` — Single-page layout (hero, stats, about, features, projects, testimonials, contact)
-- `css/styles.css` — Full styling with responsive breakpoints
-- `js/config.js` — Centralized site configuration
-- `js/main.js` — Mobile nav, testimonial slider, scroll animations
+```bash
+cd karthikeyan-foundations
+```
+
+Install dependencies
+
+```bash
+npm install
+```
+
+Start the development server
+
+```bash
+npm run dev
+```
+
+Build for production
+
+```bash
+npm run build
+```
+
+Preview production build
+
+```bash
+npm run preview
+```
+
+## 📱 Responsive Design
+
+The website is optimized for:
+
+- Desktop
+- Laptop
+- Tablet
+- Mobile Devices
+
+## 🎨 Design Goals
+
+- Clean and elegant interface
+- Professional branding
+- Easy navigation
+- Fast performance
+- Accessibility-focused layout
+
+## 🌟 Key Highlights
+
+- 32+ Years of Experience
+- 30+ Successfully Delivered Residential Projects
+- RERA Approved Developments
+- Customer-Centric Approach
+- Quality Construction Standards
+
+## 📸 Website Sections
+
+- Home
+- About Us
+- Why Choose Us
+- Featured Projects
+- Contact
+- Footer
+
+## 📈 Future Enhancements
+
+- Project gallery
+- Project filtering
+- Virtual property tours
+- Blog and news section
+- Online enquiry management
+- Admin dashboard
+- Multi-language support
+- Google Maps integration
+- WhatsApp quick chat
+- Project availability status
+
+## 🤝 Contributing
+
+Contributions, suggestions, and improvements are welcome. Feel free to fork the repository and submit a pull request.
+
+## 📄 License
+
+This project is created for Karthikeyan Foundations. All rights reserved.
+
+---
+
+Developed with ❤️ for Karthikeyan Foundations.
