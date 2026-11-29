@@ -5,9 +5,12 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "test": "node --test tests/enquiry.test.js"
   },
   "dependencies": {
+    "@upstash/ratelimit": "^2.2.3",
+    "@upstash/redis": "^1.41.1",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",

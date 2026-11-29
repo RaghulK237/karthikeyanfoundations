@@ -1,14 +1,16 @@
 /* Karthikeyan Foundations — Main interactions */
 
-document.addEventListener("DOMContentLoaded", () => {
-  initHeader();
-  initMobileNav();
-  initHeroCarousel();
-  initWhyUsPoints();
-  initTestimonialSlider();
-  initScrollAnimations();
-  initContactForm();
-});
+if (typeof document !== "undefined") {
+  document.addEventListener("DOMContentLoaded", () => {
+    initHeader();
+    initMobileNav();
+    initHeroCarousel();
+    initWhyUsPoints();
+    initTestimonialSlider();
+    initScrollAnimations();
+    initContactForm();
+  });
+}
 
 function initHeader() {
   const header = document.querySelector(".header");
@@ -142,72 +144,312 @@ function initScrollAnimations() {
   elements.forEach((el) => observer.observe(el));
 }
 
+function validateGmailAddress(rawEmail) {
+  const email = typeof rawEmail === "string" ? rawEmail.trim() : "";
+  const parts = email.split("@");
+  if (!email || email.length > 254 || parts.length !== 2) {
+    return { valid: false, email, message: "Please enter a valid Gmail address ending in @gmail.com." };
+  }
+  const [localPart, domainPart] = parts;
+  const localPattern = /^(?:[a-zA-Z0-9][a-zA-Z0-9.+_-]*[a-zA-Z0-9]|[a-zA-Z0-9])$/;
+  if (
+    domainPart.toLowerCase() !== "gmail.com" ||
+    localPart.length < 1 ||
+    localPart.length > 64 ||
+    localPart.includes("..") ||
+    !localPattern.test(localPart)
+  ) {
+    return { valid: false, email, message: "Please enter a valid Gmail address ending in @gmail.com." };
+  }
+  return { valid: true, email: `${localPart}@gmail.com` };
+}
+
+function validatePhoneNumber(rawPhone) {
+  if (typeof rawPhone !== "string" || !/^\d{10}$/.test(rawPhone)) {
+    return { valid: false, message: "Please enter a valid 10-digit phone number." };
+  }
+  return { valid: true, phone: rawPhone };
+}
+
 function initContactForm() {
-  const form = document.querySelector(".contact-form form");
+  const form = document.querySelector("#enquiry-form") || document.querySelector(".contact-form form");
   if (!form) return;
+
+  const btn = form.querySelector('button[type="submit"]');
+  const feedbackEl = document.getElementById("enquiry-feedback");
+  const turnstileContainer = document.getElementById("turnstile-widget");
+  const originalBtnText = btn.textContent;
+
+  const fieldElements = {
+    name: { input: form.querySelector("#name"), errorEl: document.getElementById("name-error") },
+    phone: { input: form.querySelector("#phone-input"), errorEl: document.getElementById("phone-error") },
+    email: { input: form.querySelector("#email-input"), errorEl: document.getElementById("email-error") },
+    interest: { input: form.querySelector("#interest"), errorEl: document.getElementById("interest-error") },
+    message: { input: form.querySelector("#message"), errorEl: document.getElementById("message-error") }
+  };
+
+  let isSubmitting = false;
+  let turnstileWidgetId = null;
+  let turnstileToken = "";
+  let resetBtnTimer = null;
+
+  function setFieldError(fieldName, message) {
+    const entry = fieldElements[fieldName];
+    if (!entry) return;
+    const group = entry.input?.closest(".form-group");
+    if (message) {
+      if (group) group.classList.add("has-error");
+      if (entry.input) entry.input.setAttribute("aria-invalid", "true");
+      if (entry.errorEl) {
+        entry.errorEl.textContent = message;
+        entry.errorEl.hidden = false;
+      }
+    } else {
+      if (group) group.classList.remove("has-error");
+      if (entry.input) entry.input.removeAttribute("aria-invalid");
+      if (entry.errorEl) {
+        entry.errorEl.textContent = "";
+        entry.errorEl.hidden = true;
+      }
+    }
+  }
+
+  function clearAllFieldErrors() {
+    Object.keys(fieldElements).forEach((key) => setFieldError(key, ""));
+  }
+
+  function showFeedback(message, type) {
+    if (!feedbackEl) return;
+    feedbackEl.textContent = message;
+    feedbackEl.className = `form-feedback ${type}`;
+    feedbackEl.hidden = false;
+  }
+
+  function clearFeedback(onlyType) {
+    if (!feedbackEl) return;
+    if (!onlyType || feedbackEl.classList.contains(onlyType)) {
+      feedbackEl.textContent = "";
+      feedbackEl.className = "form-feedback";
+      feedbackEl.hidden = true;
+    }
+  }
+
+  function resetTurnstile() {
+    turnstileToken = "";
+    if (window.turnstile && turnstileWidgetId !== null) {
+      try {
+        window.turnstile.reset(turnstileWidgetId);
+      } catch {
+        // Ignore reset failures if widget has not finished mounting
+      }
+    }
+  }
+
+  async function mountTurnstileWidget() {
+    if (!turnstileContainer) return;
+
+    try {
+      const res = await fetch("/api/config", { cache: "no-store" });
+      if (!res.ok) throw new Error("Config request failed");
+      const config = await res.json();
+      const siteKey = typeof config.turnstileSiteKey === "string" ? config.turnstileSiteKey.trim() : "";
+
+      if (!siteKey) {
+        turnstileContainer.innerHTML =
+          '<p class="turnstile-notice">Security check is not configured yet. Please contact us by phone or try later.</p>';
+        return;
+      }
+
+      const renderWidget = () => {
+        if (!window.turnstile || typeof window.turnstile.render !== "function") {
+          return false;
+        }
+        const widgetSize = window.innerWidth < 380 ? "compact" : "flexible";
+        turnstileWidgetId = window.turnstile.render(turnstileContainer, {
+          sitekey: siteKey,
+          theme: "light",
+          size: widgetSize,
+          callback: (token) => {
+            turnstileToken = token;
+            clearFeedback("error");
+          },
+          "expired-callback": () => {
+            turnstileToken = "";
+            showFeedback("Security check expired. Please complete it again before submitting.", "error");
+          },
+          "error-callback": () => {
+            turnstileToken = "";
+            showFeedback("Security verification failed to load. Please refresh the page.", "error");
+          }
+        });
+        return true;
+      };
+
+      if (!renderWidget()) {
+        let attempts = 0;
+        const pollTimer = setInterval(() => {
+          attempts += 1;
+          if (renderWidget()) {
+            clearInterval(pollTimer);
+          } else if (attempts >= 100) {
+            clearInterval(pollTimer);
+            turnstileContainer.innerHTML =
+              '<p class="turnstile-notice">Unable to load security verification. Please disable content blockers and refresh the page.</p>';
+          }
+        }, 100);
+      }
+    } catch {
+      turnstileContainer.innerHTML =
+        '<p class="turnstile-notice">Unable to initialize security verification. Please refresh the page.</p>';
+    }
+  }
+
+  mountTurnstileWidget();
+
+  Object.entries(fieldElements).forEach(([fieldName, entry]) => {
+    entry.input?.addEventListener("input", () => {
+      setFieldError(fieldName, "");
+      clearFeedback("error");
+    });
+    entry.input?.addEventListener("change", () => {
+      setFieldError(fieldName, "");
+      clearFeedback("error");
+    });
+  });
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
 
-    const btn = form.querySelector('button[type="submit"]');
-    const originalText = btn.textContent;
+    if (resetBtnTimer) {
+      clearTimeout(resetBtnTimer);
+      resetBtnTimer = null;
+    }
 
-    // Get form field values
-    const name = form.querySelector("#name").value;
-    const phone = form.querySelector("#phone-input").value;
-    const email = form.querySelector("#email-input").value;
-    const interest = form.querySelector("#interest").value;
-    const message = form.querySelector("#message").value;
+    clearAllFieldErrors();
+    clearFeedback();
 
-    // Basic Validation
-    if (!name || !phone || !interest) {
-      alert("Please fill in Name, Phone, and Interested In fields.");
+    const name = fieldElements.name.input?.value.trim() || "";
+    const rawPhone = fieldElements.phone.input?.value || "";
+    const rawEmail = fieldElements.email.input?.value || "";
+    const interest = fieldElements.interest.input?.value.trim() || "";
+    const message = fieldElements.message.input?.value.trim() || "";
+    const websiteUrl = form.querySelector("#website-url")?.value || "";
+
+    let firstInvalidInput = null;
+
+    if (!name || name.length < 2 || name.length > 100 || !/[a-zA-Z\u00C0-\u024F\u0B80-\u0BFF]/.test(name) || /[<>]/.test(name) || /(?:https?:\/\/|www\.)\S+/i.test(name)) {
+      setFieldError("name", !name ? "Full Name is required." : "Please enter a valid Full Name (2 to 100 characters).");
+      firstInvalidInput = firstInvalidInput || fieldElements.name.input;
+    }
+
+    const phoneCheck = validatePhoneNumber(rawPhone);
+    if (!phoneCheck.valid) {
+      setFieldError("phone", phoneCheck.message);
+      firstInvalidInput = firstInvalidInput || fieldElements.phone.input;
+    }
+
+    const emailCheck = validateGmailAddress(rawEmail);
+    if (!emailCheck.valid) {
+      setFieldError("email", emailCheck.message);
+      firstInvalidInput = firstInvalidInput || fieldElements.email.input;
+    }
+
+    if (!interest) {
+      setFieldError("interest", "Please select what you are Interested In.");
+      firstInvalidInput = firstInvalidInput || fieldElements.interest.input;
+    }
+
+    if (!message || message.length > 2000) {
+      setFieldError("message", !message ? "Message is required." : "Message must not exceed 2000 characters.");
+      firstInvalidInput = firstInvalidInput || fieldElements.message.input;
+    }
+
+    if (firstInvalidInput) {
+      firstInvalidInput.focus();
       return;
     }
 
-    // Set Loading State
-    btn.textContent = "Sending Enquiry...";
-    btn.disabled = true;
-    btn.style.backgroundColor = "#ffb300"; // yellow loading
+    const activeToken =
+      turnstileToken ||
+      (window.turnstile && turnstileWidgetId !== null ? window.turnstile.getResponse(turnstileWidgetId) : "");
 
-    const payload = { name, phone, email, interest, message };
+    if (!activeToken) {
+      showFeedback("Please complete the security verification check before submitting.", "error");
+      return;
+    }
+
+    isSubmitting = true;
+    btn.disabled = true;
+    form.setAttribute("aria-busy", "true");
+    btn.textContent = "Sending Enquiry...";
+    btn.style.backgroundColor = "#ffb300";
+    showFeedback("Sending your enquiry, please wait...", "loading");
+
+    const payload = {
+      name,
+      phone: phoneCheck.phone,
+      email: emailCheck.email,
+      interest,
+      message,
+      website_url: websiteUrl,
+      turnstileToken: activeToken
+    };
 
     try {
-      // Send POST request directly to Node.js /api/enquiry API
-      const response = await fetch('/api/enquiry', {
-        method: 'POST',
+      const response = await fetch("/api/enquiry", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json'
+          "Content-Type": "application/json"
         },
         body: JSON.stringify(payload)
       });
 
-      const result = await response.json();
+      const result = await response.json().catch(() => ({}));
 
       if (response.ok && result.success) {
-        // Success response
         btn.textContent = "Thank You! Enquiry Sent.";
-        btn.style.backgroundColor = "#2e7d32"; // green success
+        btn.style.backgroundColor = "#2e7d32";
+        showFeedback(
+          result.message || "Thank you! Your enquiry has been sent and a confirmation email is on its way.",
+          "success"
+        );
         form.reset();
-      } else {
-        // Server error response
-        console.error("Enquiry submission failed on server:", result.message || "Unknown error");
-        btn.textContent = "Submission Failed. Try Again.";
-        btn.style.backgroundColor = "#d32f2f"; // red error
-      }
-    } catch (error) {
-      // Network/Server connection error
-      console.error("Connection to enquiry API failed:", error);
-      btn.textContent = "Server Connection Offline.";
-      btn.style.backgroundColor = "#d32f2f"; // red error
-    }
+        clearAllFieldErrors();
+        resetTurnstile();
 
-    // Reset Button state after a few seconds
-    setTimeout(() => {
-      btn.textContent = originalText;
-      btn.disabled = false;
+        resetBtnTimer = setTimeout(() => {
+          btn.textContent = originalBtnText;
+          btn.style.backgroundColor = "";
+        }, 4000);
+      } else {
+        if (result.field && fieldElements[result.field]) {
+          setFieldError(result.field, result.message);
+          fieldElements[result.field].input?.focus();
+          clearFeedback();
+        } else {
+          showFeedback(result.message || "Unable to send your enquiry. Please check your details and try again.", "error");
+        }
+        btn.textContent = originalBtnText;
+        btn.style.backgroundColor = "";
+        resetTurnstile();
+      }
+    } catch {
+      showFeedback("Unable to connect to the enquiry server. Please try again or call us directly.", "error");
+      btn.textContent = originalBtnText;
       btn.style.backgroundColor = "";
-    }, 4000);
+      resetTurnstile();
+    } finally {
+      isSubmitting = false;
+      btn.disabled = false;
+      form.removeAttribute("aria-busy");
+    }
   });
 }
 
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = {
+    validateGmailAddress,
+    validatePhoneNumber
+  };
+}
